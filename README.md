@@ -30,5 +30,5 @@ http://localhost:3000
 - `.env.example` : modèle de configuration
 
 ## Important
-
+https://platform.openai.com/settings/organization/billing/overview  (ce site permet d'acheter le credit)
 Ne mets jamais ta vraie clé API dans le frontend ou sur GitHub.
