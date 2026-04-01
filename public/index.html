@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizForge — Générateur Pédagogique</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #252a3a;
+    --accent: #5b8dee;
+    --accent2: #e8a838;
+    --accent3: #4ecb94;
+    --text: #e8eaf0;
+    --muted: #6b7494;
+    --danger: #e85b5b;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,141,238,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,141,238,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 56px; animation: fadeUp 0.6s ease both; }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, rgba(91,141,238,0.15), rgba(78,203,148,0.1));
+    border: 1px solid rgba(91,141,238,0.3);
+    border-radius: 999px; padding: 6px 16px; margin-bottom: 20px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .logo-badge::before { content: '◆'; font-size: 8px; }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    background: linear-gradient(135deg, #e8eaf0 30%, #5b8dee 70%, #4ecb94);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+  }
+  header p { color: var(--muted); font-size: 1.05rem; font-weight: 300; max-width: 480px; margin: 0 auto; }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 52px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 120%, rgba(91,141,238,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(91,141,238,0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 60px rgba(91,141,238,0.12);
+  }
+  .upload-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, rgba(91,141,238,0.2), rgba(78,203,148,0.15));
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px;
+  }
+  .upload-zone h2 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+  .upload-zone p { color: var(--muted); font-size: 0.9rem; }
+  .file-input { display: none; }
+  .file-name {
+    margin-top: 16px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(78,203,148,0.1); border: 1px solid rgba(78,203,148,0.3);
+    color: var(--accent3); border-radius: 999px; padding: 6px 14px; font-size: 0.85rem;
+  }
+
+  /* Config Panel */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .config-item label {
+    display: block; font-size: 0.78rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .config-item select, .config-item input[type="number"] {
+    width: 100%; padding: 10px 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; appearance: none; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .config-item select:focus, .config-item input:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .config-item select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7494' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  /* Generate Button */
+  .btn-generate {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--accent), #3a6fd8);
+    border: none; border-radius: var(--radius);
+    color: #fff; font-family: 'Syne', sans-serif;
+    font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em;
+    cursor: pointer; margin-top: 20px;
+    transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .btn-generate::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .btn-generate:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 48px rgba(91,141,238,0.35); }
+  .btn-generate:hover::after { opacity: 1; }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Progress */
+  .progress-container {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+    margin-top: 20px; display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+  .progress-label { font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; display: flex; justify-content: space-between; }
+  .progress-bar-bg { background: var(--surface2); border-radius: 999px; height: 6px; overflow: hidden; }
+  .progress-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .status-dots { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+  .dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot.done { background: var(--accent3); }
+
+  /* Quiz Output */
+  #quiz-output { margin-top: 40px; }
+
+  .quiz-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 28px; flex-wrap: gap;
+  }
+  .quiz-title { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; }
+  .quiz-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 12px; font-size: 0.8rem; color: var(--muted);
+  }
+  .badge.accent { background: rgba(91,141,238,0.1); border-color: rgba(91,141,238,0.3); color: var(--accent); }
+
+  .quiz-controls { display: flex; gap: 10px; }
+  .btn-sm {
+    padding: 8px 18px; border-radius: 10px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+    transition: all 0.2s;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-sm.primary:hover { background: #4a7de0; }
+
+  /* Question Cards */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.4s ease both;
+    transition: border-color 0.2s;
+  }
+  .question-card:hover { border-color: rgba(91,141,238,0.3); }
+  .question-number {
+    font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.1em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px;
+  }
+  .question-text { font-size: 1rem; font-weight: 500; line-height: 1.6; margin-bottom: 18px; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface2);
+    cursor: pointer; transition: all 0.2s; font-size: 0.9rem; line-height: 1.5;
+  }
+  .option:hover { border-color: var(--accent); background: rgba(91,141,238,0.06); }
+  .option.correct { border-color: var(--accent3); background: rgba(78,203,148,0.08); color: var(--accent3); }
+  .option.wrong { border-color: var(--danger); background: rgba(232,91,91,0.08); color: var(--danger); }
+  .option-letter {
+    min-width: 26px; height: 26px; border-radius: 8px;
+    background: var(--border); display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 700;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .option.correct .option-letter { background: var(--accent3); color: #0d0f14; }
+  .option.wrong .option-letter { background: var(--danger); color: #fff; }
+
+  .explanation {
+    margin-top: 14px; padding: 14px 16px;
+    background: rgba(232,168,56,0.08); border: 1px solid rgba(232,168,56,0.25);
+    border-radius: 10px; font-size: 0.85rem; color: var(--accent2); line-height: 1.6;
+    display: none;
+  }
+  .explanation.visible { display: block; animation: fadeUp 0.3s ease both; }
+  .explanation strong { font-weight: 600; }
+
+  /* Score Banner */
+  .score-banner {
+    background: linear-gradient(135deg, var(--surface), var(--surface2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+  }
+  .score-number { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; color: var(--accent); }
+  .score-label { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+  /* Mode Toggle */
+  .mode-bar {
+    display: flex; gap: 4px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 12px; padding: 4px;
+    margin-bottom: 24px;
+  }
+  .mode-btn {
+    flex: 1; padding: 8px 14px; border-radius: 9px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .mode-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+    border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle;
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+    font-size: 0.95rem; display: none;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .config-panel { grid-template-columns: 1fr; }
+    .quiz-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo-badge">Expert Pédagogique IA</div>
+    <h1>QuizForge</h1>
+    <p>Déposez un cours PDF et obtenez instantanément un quiz QCM complet avec explications.</p>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon">📄</div>
+    <h2>Déposez votre cours ici</h2>
+    <p>PDF accepté · Glisser-déposer ou cliquer pour parcourir</p>
+    <input type="file" id="fileInput" class="file-input" accept=".pdf,.txt">
+    <div class="file-name" id="fileName" style="display:none">
+      <span>✓</span><span id="fileNameText"></span>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="config-panel">
+    <div class="config-item">
+      <label>Nombre de questions</label>
+      <input type="number" id="numQuestions" value="10" min="5" max="60"/>
+    </div>
+    <div class="config-item">
+      <label>Difficulté</label>
+      <select id="difficulty">
+        <option value="facile">Facile</option>
+        <option value="moyen" selected>Moyen</option>
+        <option value="difficile">Difficile</option>
+        <option value="mixte">Mixte</option>
+      </select>
+    </div>
+    <div class="config-item">
+      <label>Langue</label>
+      <select id="language">
+        <option value="français" selected>Français</option>
+        <option value="anglais">Anglais</option>
+        <option value="espagnol">Espagnol</option>
+        <option value="allemand">Allemand</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="generateBtn" disabled>
+    <span id="btnText">⚡ Générer le Quiz</span>
+  </button>
+
+  <!-- Progress -->
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-label">
+      <span id="progressStatus">Analyse du document en cours…</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="status-dots" id="statusDots"></div>
+  </div>
+
+  <!-- Quiz Output -->
+  <div id="quiz-output"></div>
+
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let uploadedContent = '';
+let quizData = [];
+let userAnswers = {};
+let currentMode = 'practice'; // 'practice' | 'review'
+
+// ─── Upload Handling ──────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const generateBtn = document.getElementById('generateBtn');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+async function handleFile(file) {
+  document.getElementById('fileNameText').textContent = file.name;
+  document.getElementById('fileName').style.display = 'inline-flex';
+
+  if (file.type === 'application/pdf') {
+    uploadedContent = await readPDFAsBase64(file);
+  } else {
+    uploadedContent = await readTextFile(file);
+  }
+
+  generateBtn.disabled = false;
+}
+
+function readTextFile(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result);
+    r.readAsText(file);
+  });
+}
+
+function readPDFAsBase64(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result.split(',')[1]);
+    r.readAsDataURL(file);
+  });
+}
+
+// ─── Generate Quiz ────────────────────────────────────────────────────────────
+generateBtn.addEventListener('click', generateQuiz);
+
+async function generateQuiz() {
+  const n = parseInt(document.getElementById('numQuestions').value);
+  const difficulty = document.getElementById('difficulty').value;
+  const lang = document.getElementById('language').value;
+
+  generateBtn.disabled = true;
+  document.getElementById('btnText').innerHTML = '<span class="spinner"></span> Génération en cours…';
+
+  const pc = document.getElementById('progressContainer');
+  pc.style.display = 'block';
+
+  const dotsEl = document.getElementById('statusDots');
+  dotsEl.innerHTML = Array(n).fill(0).map(() => '<div class="dot"></div>').join('');
+
+  const steps = [
+    { pct: 10, label: 'Lecture du document…' },
+    { pct: 30, label: 'Extraction des concepts clés…' },
+    { pct: 60, label: 'Rédaction des questions…' },
+    { pct: 85, label: 'Création des distracteurs…' },
+    { pct: 95, label: 'Finalisation du quiz…' },
+  ];
+
+  let stepIdx = 0;
+  const progInterval = setInterval(() => {
+    if (stepIdx < steps.length) {
+      setProgress(steps[stepIdx].pct, steps[stepIdx].label);
+      stepIdx++;
+    }
+  }, 800);
+
+  try {
+    const file = fileInput.files[0];
+    let body;
+
+    if (!file) {
+      throw new Error("Aucun fichier sélectionné.");
+    }
+
+    if (file.type === 'application/pdf') {
+      body = {
+        pdfBase64: uploadedContent,
+        fileName: file.name,
+        prompt: buildPrompt(n, difficulty, lang)
+      };
+    } else {
+      body = {
+        prompt: `Voici le contenu du cours :\n\n${uploadedContent}\n\n${buildPrompt(n, difficulty, lang)}`
+      };
+    }
+
+    const resp = await fetch('/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    let data;
+    const rawResponse = await resp.text();
+
+    console.log('Status backend:', resp.status);
+    console.log('Réponse brute backend:', rawResponse);
+
+    try {
+      data = JSON.parse(rawResponse);
+    } catch (e) {
+      throw new Error(`Le serveur a renvoyé une réponse invalide (status ${resp.status}).`);
+    }
+
+    if (!resp.ok) {
+      throw new Error(data.error || 'Erreur lors de la génération du quiz');
+    }
+
+    const raw =
+      data.output_text ||
+      (data.output || [])
+        .flatMap(item => item.content || [])
+        .map(block => block.text || '')
+        .join('');
+
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+
+    try {
+      quizData = JSON.parse(cleaned);
+    } catch (e) {
+      console.error('Réponse brute du modèle :', raw);
+      throw new Error("La réponse de l'IA n'est pas un JSON valide.");
+    }
+
+    clearInterval(progInterval);
+    setProgress(100, 'Quiz prêt !');
+
+    quizData.forEach((_, i) => {
+      setTimeout(() => {
+        const dots = document.querySelectorAll('.dot');
+        if (dots[i]) dots[i].classList.add('done');
+      }, i * 50);
+    });
+
+    setTimeout(() => {
+      pc.style.display = 'none';
+      userAnswers = {};
+      currentMode = 'practice';
+      saveQuizToLocalStorage();
+      renderQuiz();
+      generateBtn.disabled = false;
+      document.getElementById('btnText').innerHTML = '⚡ Regénérer le Quiz';
+    }, 1200);
+
+  } catch (err) {
+    clearInterval(progInterval);
+    pc.style.display = 'none';
+
+    document.getElementById('quiz-output').innerHTML = `
+      <div style="background:rgba(232,91,91,0.1);border:1px solid rgba(232,91,91,0.3);border-radius:14px;padding:24px;color:#e85b5b;margin-top:20px">
+        <strong>Erreur :</strong> ${err.message}<br>
+        <small style="opacity:0.7;margin-top:8px;display:block">
+          Vérifie que le serveur est lancé, que la clé API est correcte, et que le PDF contient du vrai texte.
+        </small>
+      </div>`;
+
+    generateBtn.disabled = false;
+    document.getElementById('btnText').innerHTML = '⚡ Générer le Quiz';
+  }
+}
+
+function buildPrompt(n, difficulty, lang) {
+  return `Tu es un expert pédagogique. À partir du cours fourni, crée exactement ${n} questions à choix multiples (QCM) de niveau ${difficulty}.
+
+RÈGLES STRICTES :
+- Chaque question a exactement 4 options (A, B, C, D)
+- Une seule bonne réponse par question
+- Les distracteurs doivent être plausibles et crédibles
+- Fournis une explication courte (2-3 phrases) pour la bonne réponse
+- Questions en ${lang}
+- Varie les types : définitions, applications, analyse, comparaisons
+
+Réponds UNIQUEMENT avec un tableau JSON valide (aucun texte avant ou après) :
+[
+  {
+    "id": 1,
+    "question": "...",
+    "options": { "A": "...", "B": "...", "C": "...", "D": "..." },
+    "correct": "A",
+    "explanation": "..."
+  }
+]`;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressStatus').textContent = label;
+}
+
+// ─── Render Quiz ──────────────────────────────────────────────────────────────
+function renderQuiz() {
+  const out = document.getElementById('quiz-output');
+
+  const scoreSection = currentMode === 'review'
+    ? renderScoreBanner()
+    : '';
+
+  const questionsHtml = quizData.map((q, i) => renderQuestion(q, i)).join('');
+
+  out.innerHTML = `
+    <div class="quiz-header">
+      <div>
+        <div class="quiz-title">Votre Quiz</div>
+        <div class="quiz-meta">
+          <span class="badge accent">📝 ${quizData.length} questions</span>
+          <span class="badge">⚡ ${document.getElementById('difficulty').value}</span>
+          <span class="badge">🌐 ${document.getElementById('language').value}</span>
+        </div>
+      </div>
+      <div class="quiz-controls">
+        <button class="btn-sm" onclick="exportQuizTxt()">⬇ TXT</button>
+        <button class="btn-sm" onclick="exportQuizJson()">💾 JSON</button>
+        <button class="btn-sm primary" id="submitBtn" onclick="submitQuiz()">Soumettre les réponses</button>
+      </div>
+    </div>
+
+    <div class="mode-bar">
+      <button class="mode-btn ${currentMode==='practice'?'active':''}" onclick="setMode('practice')">✏️ Entraînement</button>
+      <button class="mode-btn ${currentMode==='review'?'active':''}" onclick="setMode('review')">📊 Correction</button>
+    </div>
+
+    ${scoreSection}
+    <div id="questions-container">${questionsHtml}</div>
+  `;
+
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderQuestion(q, idx) {
+  const letters = ['A','B','C','D'];
+  const delay = idx * 0.04;
+
+  const optionsHtml = letters.map(l => {
+    let cls = 'option';
+    if (currentMode === 'review') {
+      if (l === q.correct) cls += ' correct';
+      else if (userAnswers[q.id] === l && l !== q.correct) cls += ' wrong';
+    } else if (userAnswers[q.id] === l) {
+      cls += ' selected';
+    }
+    return `
+      <div class="${cls}" onclick="selectAnswer(${q.id}, '${l}', this)">
+        <span class="option-letter">${l}</span>
+        <span>${q.options[l]}</span>
+      </div>`;
+  }).join('');
+
+  const explCls = currentMode === 'review' ? 'explanation visible' : 'explanation';
+
+  return `
+    <div class="question-card" style="animation-delay:${delay}s">
+      <div class="question-number">Question ${idx + 1} / ${quizData.length}</div>
+      <div class="question-text">${q.question}</div>
+      <div class="options">${optionsHtml}</div>
+      <div class="${explCls}" id="expl-${q.id}">
+        <strong>✓ Bonne réponse : ${q.correct}</strong> — ${q.explanation}
+      </div>
+    </div>`;
+}
+
+function selectAnswer(qId, letter, el) {
+  if (currentMode === 'review') return;
+
+  // Deselect others in same question
+  el.closest('.options').querySelectorAll('.option').forEach(o => {
+    o.style.borderColor = '';
+    o.style.background = '';
+  });
+
+  userAnswers[qId] = letter;
+  saveQuizToLocalStorage();
+  el.style.borderColor = 'var(--accent)';
+  el.style.background = 'rgba(91,141,238,0.08)';
+}
+
+function submitQuiz() {
+  const unanswered = quizData.filter(q => !userAnswers[q.id]);
+  if (unanswered.length > 0) {
+    if (!confirm(`Vous n'avez pas répondu à ${unanswered.length} question(s). Soumettre quand même ?`)) return;
+  }
+  setMode('review');
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  saveQuizToLocalStorage();
+  renderQuiz();
+}
+
+function renderScoreBanner() {
+  const answered = quizData.filter(q => userAnswers[q.id]);
+  const correct = quizData.filter(q => userAnswers[q.id] === q.correct).length;
+  const pct = answered.length ? Math.round(correct / quizData.length * 100) : 0;
+
+  let emoji = pct >= 80 ? '🏆' : pct >= 60 ? '👍' : pct >= 40 ? '📚' : '💪';
+  let msg = pct >= 80 ? 'Excellent !' : pct >= 60 ? 'Bon travail !' : pct >= 40 ? 'Continuez les révisions' : 'À revoir…';
+
+  return `
+    <div class="score-banner">
+      <div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.08em">Score final</div>
+        <div class="score-number">${correct}<span style="font-size:1.5rem;color:var(--muted)">/${quizData.length}</span></div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:2.5rem">${emoji}</div>
+        <div style="font-size:1rem;font-weight:600;margin-top:4px">${msg}</div>
+      </div>
+      <div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.08em">Réussite</div>
+        <div class="score-number" style="color:${pct>=60?'var(--accent3)':'var(--accent2)'}">${pct}%</div>
+      </div>
+    </div>`;
+}
+
+// ─── Export ───────────────────────────────────────────────────────────────────
+function exportQuizTxt() {
+  if (!quizData.length) return;
+
+  let txt = `QUIZ PÉDAGOGIQUE — ${quizData.length} questions\n${'═'.repeat(50)}\n\n`;
+
+  quizData.forEach((q, i) => {
+    txt += `${i + 1}. ${q.question}\n`;
+    ['A', 'B', 'C', 'D'].forEach(l => {
+      txt += `   ${l}) ${q.options[l]}\n`;
+    });
+    txt += `\n   ✓ Réponse : ${q.correct}\n   💡 ${q.explanation}\n\n`;
+  });
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'quiz.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportQuizJson() {
+  if (!quizData.length) return;
+
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    totalQuestions: quizData.length,
+    difficulty: document.getElementById('difficulty').value,
+    language: document.getElementById('language').value,
+    userAnswers,
+    quiz: quizData
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8'
+  });
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'quiz.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ─── Save ───────────────────────────────────────────────────────────────────
+function saveQuizToLocalStorage() {
+  const payload = {
+    quizData,
+    userAnswers,
+    currentMode
+  };
+  localStorage.setItem('quizforge-latest', JSON.stringify(payload));
+}
+
+function restoreQuizFromLocalStorage() {
+  const raw = localStorage.getItem('quizforge-latest');
+  if (!raw) return;
+
+  try {
+    const parsed = JSON.parse(raw);
+    quizData = parsed.quizData || [];
+    userAnswers = parsed.userAnswers || {};
+    currentMode = parsed.currentMode || 'practice';
+
+    if (quizData.length) {
+      renderQuiz();
+    }
+  } catch (e) {
+    console.error('Impossible de restaurer le quiz sauvegardé');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', restoreQuizFromLocalStorage);
+</script>
+</body>
+</html>
